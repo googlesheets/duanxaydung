@@ -397,5 +397,136 @@
       });
     })();
   </script>
+
+  <script>
+    /* ===== Cầu nối Giọng nói: trang ngoài cùng chạy SpeechRecognition, gửi văn bản về app GAS ===== */
+    (function () {
+      var overlay = document.getElementById('voice-overlay');
+      var preview = document.getElementById('voice-preview');
+      var btnCancel = document.getElementById('voice-cancel');
+      var btnDone = document.getElementById('voice-done');
+
+      var recognition = null;
+      var replyTarget = null;
+      var replyOrigin = '';
+      var currentReqId = '';
+      var lastTranscript = '';
+      var finished = false;
+
+      function isGasOrigin(origin) {
+        return origin === 'https://script.google.com' ||
+          /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com$/.test(origin);
+      }
+
+      function reply(payload) {
+        if (!replyTarget) return;
+        payload.reqId = currentReqId;
+        try {
+          replyTarget.postMessage(payload, replyOrigin);
+        } catch (e) {}
+      }
+
+      function closeVoice() {
+        if (recognition) {
+          try { recognition.onend = null; recognition.onerror = null; recognition.stop(); } catch (e) {}
+          recognition = null;
+        }
+        overlay.classList.remove('is-open');
+      }
+
+      window.addEventListener('message', function (e) {
+        if (!isGasOrigin(e.origin)) return;
+        var data = e.data;
+        if (!data || data.type !== 'ERP_VOICE_REQUEST') return;
+
+        replyTarget = e.source;
+        replyOrigin = e.origin;
+        currentReqId = String(data.reqId || '');
+        lastTranscript = '';
+        finished = false;
+
+        reply({ type: 'ERP_VOICE_ACK' });
+        closeVoice();
+
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          reply({ type: 'ERP_VOICE_RESULT', ok: false, error: 'NOT_SUPPORTED' });
+          return;
+        }
+
+        try {
+          recognition = new SR();
+          recognition.lang = data.lang || 'vi-VN';
+          recognition.interimResults = true;
+          recognition.continuous = false;
+          preview.textContent = 'Hãy nói rõ hạng mục, khối lượng, vật tư hoặc nhân công...';
+          overlay.classList.add('is-open');
+
+          recognition.onresult = function (ev) {
+            var text = '';
+            var isFinal = false;
+            for (var i = 0; i < ev.results.length; i++) {
+              text += ev.results[i][0].transcript;
+              if (ev.results[i].isFinal) isFinal = true;
+            }
+            lastTranscript = text.trim();
+            if (lastTranscript) preview.textContent = lastTranscript;
+            if (isFinal && lastTranscript && !finished) {
+              finished = true;
+              closeVoice();
+              reply({ type: 'ERP_VOICE_RESULT', ok: true, transcript: lastTranscript });
+            }
+          };
+
+          recognition.onerror = function (err) {
+            if (finished) return;
+            finished = true;
+            closeVoice();
+            reply({ type: 'ERP_VOICE_RESULT', ok: false, error: (err && err.error) || 'SPEECH_ERROR' });
+          };
+
+          recognition.onend = function () {
+            if (finished) return;
+            finished = true;
+            closeVoice();
+            if (lastTranscript) {
+              reply({ type: 'ERP_VOICE_RESULT', ok: true, transcript: lastTranscript });
+            } else {
+              reply({ type: 'ERP_VOICE_RESULT', ok: false, error: 'NO_SPEECH' });
+            }
+          };
+
+          recognition.start();
+        } catch (err) {
+          closeVoice();
+          reply({ type: 'ERP_VOICE_RESULT', ok: false, error: err && err.message ? err.message : 'START_ERROR' });
+        }
+      });
+
+      btnCancel.addEventListener('click', function () {
+        if (finished) return;
+        finished = true;
+        closeVoice();
+        reply({ type: 'ERP_VOICE_RESULT', ok: false, error: 'CANCELLED' });
+      });
+
+      btnDone.addEventListener('click', function () {
+        if (finished) return;
+        finished = true;
+        closeVoice();
+        if (lastTranscript) {
+          reply({ type: 'ERP_VOICE_RESULT', ok: true, transcript: lastTranscript });
+        } else {
+          reply({ type: 'ERP_VOICE_RESULT', ok: false, error: 'NO_SPEECH' });
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && overlay.classList.contains('is-open')) {
+          btnCancel.click();
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
