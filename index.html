@@ -241,7 +241,23 @@
       <button id="cam-shot" type="button" class="cam-btn cam-btn-shot">Chụp ngay</button>
     </div>
   </div>
-
+  <!-- Khung Đọc giọng nói tiếng Việt (hiển thị khi app GAS bấm nút Đọc giọng) -->
+  <div id="voice-overlay" role="dialog" aria-modal="true" aria-label="Đọc giọng nói AI">
+    <div class="voice-pulse" aria-hidden="true">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+        <line x1="12" x2="12" y1="19" y2="22"/>
+      </svg>
+    </div>
+    <div style="font-size:15px;font-weight:700;">Đang nghe lệnh công trường (Tiếng Việt)...</div>
+    <div id="voice-preview">Hãy nói rõ hạng mục, khối lượng, vật tư hoặc nhân công...</div>
+    <div class="cam-actions">
+      <button id="voice-cancel" type="button" class="cam-btn cam-btn-cancel">Hủy</button>
+      <button id="voice-done" type="button" class="cam-btn cam-btn-shot">Gửi lệnh ngay</button>
+    </div>
+  </div>
+  
   <iframe
     id="app-frame"
     title="Construction ERP"
