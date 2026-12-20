@@ -103,6 +103,64 @@
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
+
+    /* ===== Khung Camera (trang ngoài cùng mở camera thay cho app GAS) ===== */
+    #cam-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.88);
+    }
+
+    #cam-overlay.is-open {
+      display: flex;
+    }
+
+    #cam-title {
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    #cam-video {
+      width: min(92vw, 520px);
+      max-height: 68vh;
+      object-fit: cover;
+      border-radius: 14px;
+      background: #000000;
+      transform: scaleX(-1);
+    }
+
+    .cam-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .cam-btn {
+      padding: 11px 22px;
+      border-radius: 999px;
+      border: 0;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .cam-btn-cancel {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      color: #ffffff;
+    }
+
+    .cam-btn-shot {
+      background: #f59e0b;
+      color: #0b2e26;
+    }
   </style>
 </head>
 <body>
@@ -124,6 +182,16 @@
       href="https://script.google.com/macros/s/AKfycbyeleN8feRipHAOfwOkg49ycdK1F66F3p91_S6qrBBGTVLR7z20e-wOfDSLAKg_4s4H/exec"
       rel="noopener noreferrer"
     >Mở trực tiếp nếu trình duyệt không tự tải</a>
+  </div>
+
+  <!-- Khung chụp ảnh Camera (hiển thị phía trên app khi app GAS yêu cầu chụp selfie) -->
+  <div id="cam-overlay" role="dialog" aria-modal="true" aria-label="Chụp ảnh Camera">
+    <div id="cam-title">Căn chỉnh khuôn mặt rồi bấm "Chụp ngay"</div>
+    <video id="cam-video" autoplay playsinline muted></video>
+    <div class="cam-actions">
+      <button id="cam-cancel" type="button" class="cam-btn cam-btn-cancel">Hủy</button>
+      <button id="cam-shot" type="button" class="cam-btn cam-btn-shot">Chụp ngay</button>
+    </div>
   </div>
 
   <iframe
@@ -163,6 +231,106 @@
           directLink.classList.add('is-visible');
         }
       }, 6000);
+    })();
+  </script>
+
+  <script>
+    /* ===== Cầu nối Camera: trang ngoài cùng mở camera, gửi ảnh về app GAS bằng postMessage ===== */
+    (function () {
+      var overlay = document.getElementById('cam-overlay');
+      var video = document.getElementById('cam-video');
+      var btnCancel = document.getElementById('cam-cancel');
+      var btnShot = document.getElementById('cam-shot');
+
+      var stream = null;
+      var replyTarget = null;
+      var replyOrigin = '';
+      var currentReqId = '';
+
+      // Chỉ nhận yêu cầu từ Google Apps Script
+      function isGasOrigin(origin) {
+        return origin === 'https://script.google.com' ||
+          /^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(origin);
+      }
+
+      function reply(payload) {
+        if (!replyTarget) return;
+        payload.reqId = currentReqId;
+        try {
+          replyTarget.postMessage(payload, replyOrigin);
+        } catch (e) { /* khung GAS đã đóng */ }
+      }
+
+      function stopCamera() {
+        if (stream) {
+          try {
+            stream.getTracks().forEach(function (t) { t.stop(); });
+          } catch (e) { /* bỏ qua */ }
+          stream = null;
+        }
+        video.srcObject = null;
+        overlay.classList.remove('is-open');
+      }
+
+      window.addEventListener('message', function (e) {
+        if (!isGasOrigin(e.origin)) return;
+        var data = e.data;
+        if (!data || data.type !== 'ERP_CAMERA_REQUEST') return;
+
+        replyTarget = e.source;
+        replyOrigin = e.origin;
+        currentReqId = String(data.reqId || '');
+
+        // Báo cho app GAS biết trang ngoài đã nhận yêu cầu
+        reply({ type: 'ERP_CAMERA_ACK' });
+        stopCamera();
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          reply({ type: 'ERP_CAMERA_RESULT', ok: false, error: 'NotSupportedError: Trình duyệt không hỗ trợ camera' });
+          return;
+        }
+
+        navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 720 } },
+          audio: false
+        }).then(function (s) {
+          stream = s;
+          video.srcObject = s;
+          overlay.classList.add('is-open');
+          var p = video.play();
+          if (p && p.catch) p.catch(function () { /* bỏ qua lỗi autoplay */ });
+        }).catch(function (err) {
+          stopCamera();
+          reply({
+            type: 'ERP_CAMERA_RESULT',
+            ok: false,
+            error: (err && err.name ? err.name : 'Error') + ': ' + (err && err.message ? err.message : '')
+          });
+        });
+      });
+
+      btnCancel.addEventListener('click', function () {
+        stopCamera();
+        reply({ type: 'ERP_CAMERA_RESULT', ok: false, error: 'CANCELLED' });
+      });
+
+      btnShot.addEventListener('click', function () {
+        if (!video.videoWidth) return;
+        var ratio = Math.min(1, 800 / video.videoWidth);
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.round(video.videoWidth * ratio);
+        canvas.height = Math.round(video.videoHeight * ratio);
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        var base64Data = canvas.toDataURL('image/jpeg', 0.82);
+        stopCamera();
+        reply({ type: 'ERP_CAMERA_RESULT', ok: true, mimeType: 'image/jpeg', base64Data: base64Data });
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && overlay.classList.contains('is-open')) {
+          btnCancel.click();
+        }
+      });
     })();
   </script>
 </body>
