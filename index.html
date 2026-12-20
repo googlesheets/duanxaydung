@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#005E4B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Construction ERP" />
+  <title>Construction ERP — Quản lý Dự án &amp; Thi công Xây dựng</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23005E4B'/%3E%3Cpath d='M16 38a16 16 0 0 1 32 0v4H16v-4zm12-18h8v12h-8V20zM12 42h40a2 2 0 0 1 0 4H12a2 2 0 0 1 0-4z' fill='%23F59E0B'/%3E%3C/svg%3E" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #0b1614;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    #app-frame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      border: 0;
+      display: block;
+      background: #ffffff;
+    }
+
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: linear-gradient(145deg, #004638 0%, #005E4B 55%, #0b2e26 100%);
+      color: #ffffff;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    #splash.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-logo {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: #f59e0b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    .splash-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .splash-sub {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #f59e0b;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    .fallback-link {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #fde68a;
+      text-decoration: underline;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .fallback-link.is-visible {
+      opacity: 1;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div id="splash" role="status" aria-live="polite">
+    <div class="splash-logo" aria-hidden="true">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#0b2e26" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 18a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v2z"/>
+        <path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5"/>
+        <path d="M4 15v-3a6 6 0 0 1 6-6h0"/>
+        <path d="M14 6h0a6 6 0 0 1 6 6v3"/>
+      </svg>
+    </div>
+    <div class="splash-title">Construction ERP</div>
+    <div class="splash-sub">Đang khởi động hệ thống quản lý thi công...</div>
+    <div class="spinner" aria-hidden="true"></div>
+    <a
+      id="direct-link"
+      class="fallback-link"
+      href="https://script.google.com/macros/s/AKfycbyeleN8feRipHAOfwOkg49ycdK1F66F3p91_S6qrBBGTVLR7z20e-wOfDSLAKg_4s4H/exec"
+      rel="noopener noreferrer"
+    >Mở trực tiếp nếu trình duyệt không tự tải</a>
+  </div>
+
+  <iframe
+    id="app-frame"
+    title="Construction ERP"
+    src="https://script.google.com/macros/s/AKfycbyeleN8feRipHAOfwOkg49ycdK1F66F3p91_S6qrBBGTVLR7z20e-wOfDSLAKg_4s4H/exec"
+    allow="geolocation; camera; microphone; clipboard-read; clipboard-write; fullscreen"
+    allowfullscreen
+    referrerpolicy="no-referrer-when-downgrade"
+  ></iframe>
+
+  <script>
+    (function () {
+      var BASE_URL = 'https://script.google.com/macros/s/AKfycbyeleN8feRipHAOfwOkg49ycdK1F66F3p91_S6qrBBGTVLR7z20e-wOfDSLAKg_4s4H/exec';
+      var frame = document.getElementById('app-frame');
+      var splash = document.getElementById('splash');
+      var directLink = document.getElementById('direct-link');
+
+      // Tự động chuyển tiếp tham số query (nếu có) sang Web App GAS
+      if (window.location.search) {
+        var targetUrl = BASE_URL + window.location.search;
+        frame.src = targetUrl;
+        directLink.href = targetUrl;
+      }
+
+      var hideSplash = function () {
+        if (splash) splash.classList.add('is-hidden');
+      };
+
+      frame.addEventListener('load', function () {
+        setTimeout(hideSplash, 250);
+      });
+
+      // Hiện link mở trực tiếp sau 6 giây nếu mạng chậm hoặc bị chặn cookie bên thứ 3
+      setTimeout(function () {
+        if (splash && !splash.classList.contains('is-hidden') && directLink) {
+          directLink.classList.add('is-visible');
+        }
+      }, 6000);
+    })();
+  </script>
+</body>
+</html>
