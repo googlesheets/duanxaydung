@@ -458,7 +458,7 @@
           recognition = new SR();
           recognition.lang = data.lang || 'vi-VN';
           recognition.interimResults = true;
-          recognition.continuous = false;
+          recognition.continuous = true;
           preview.textContent = 'Hãy nói rõ hạng mục, khối lượng, vật tư hoặc nhân công...';
           overlay.classList.add('is-open');
 
